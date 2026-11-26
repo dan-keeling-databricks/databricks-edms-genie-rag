@@ -29,7 +29,10 @@ source is the explicit mock-EDMS exception; setup creates no new PDF volume.
    for query authorization. The function is the configured passage-search route;
    underlying data permissions still apply.
 6. **Check answers in Genie.** The same 20 benchmark questions and reference
-   grading notes are configured in the Agent's native benchmark area.
+   grading notes are configured in the Agent's native benchmark area. The generator
+   also prepares fixed reference-answer rows for Agent-mode grading, rather than
+   SQL matching. A one-question native pilot of that format is pending; see
+   [evaluation](docs/EVALUATION.md).
 
 A **table-valued function** is a named SQL function returning rows: here, matching
 passages and their source details. **RAG** means finding evidence before asking

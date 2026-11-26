@@ -23,9 +23,34 @@ processed the full corpus and performed the final index update. Open the
 to ask questions and inspect its configured benchmarks.
 
 The live Q&A check demonstrates retrieval and a cited response; it is not a
-formal assessment of every generated claim. **No native benchmark scoring run
-has been completed and no new accuracy score is claimed.** The references remain
-author-derived and need customer review.
+formal assessment of every generated claim. The references remain author-derived
+and need customer review.
+
+## Native benchmark assessment
+
+The first native Agent-mode run completed all twenty questions on 26 November
+2026: **13 Good and 7 Needs review**. Its run ID is
+`01f1e990c4dd11c5839f8be8ea37f1d1`. All seven review results included
+`EMPTY_GOOD_SQL`. Six also included judge concerns such as incomplete output or
+instruction compliance. These results establish neither seven incorrect answers
+nor a fully resolved accuracy score.
+
+Reference notes alone were insufficient for an unambiguous automatic assessment
+of every question. A candidate format now returns each existing reference
+answer, facts, evidence and answerability as one static SQL row. All twenty
+queries executed successfully on the workspace warehouse and returned the
+original reference content exactly. The source benchmark file is unchanged.
+These queries do not retrieve from the index or derive ground truth from the
+agent being tested.
+
+Only the Auto Loader file-tracking question (`q07`) has been updated in the live
+Agent for a native pilot. The other nineteen questions retain their original
+references. **The Agent-mode grading pilot is pending**; SQL execution alone
+does not prove that this representation resolves `EMPTY_GOOD_SQL` or produces
+reliable semantic assessments. The public evaluation API supports Chat-mode
+creation; the native Agent-mode pilot must be launched through the workspace UI.
+The completed run is preserved. No successful repair or new score is claimed
+until that pilot is inspected.
 
 ## Saved-data checks
 
@@ -54,10 +79,11 @@ OAuth client ID; a separate client applies credentials kept and refreshed in
 memory. The caller still needs App access. The App's own managed identity reads
 the existing source volume. Credentials are not saved or logged by this code.
 
-**110 local tests passed**, covering API streaming/cleanup and versions,
+**112 local tests passed**, covering API streaming/cleanup and versions,
 API-only ingestion and textual writes, authentication/refresh/error handling,
 Genie configuration and benchmark separation, visible storage validation, and
-initial index provisioning followed by a fresh sync. Authentication unit tests
+initial index provisioning followed by a fresh sync, and static-reference SQL
+encoding. Authentication unit tests
 use invented credentials and mocked responses; live job success separately
 verifies the notebook-to-App flow. Strict bundle validation also passed.
 

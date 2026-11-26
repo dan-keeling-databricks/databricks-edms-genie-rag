@@ -106,11 +106,14 @@ LLM guide PDF.
 
 Open the Agent's **Benchmarks** area. Setup includes the original 20 questions,
 reference-answer grading notes and fixed context for the two follow-up cases.
-Use the native Agent benchmark workflow supported by your workspace to run and
-review them. They have reference grading notes and no fabricated gold SQL.
+Select **Agent mode** in the native benchmark workflow to run and review them.
+The generator prepares SQL that returns the existing reference answers as fixed
+rows, plus the original grading notes. It does not search for its own ground
+truth. A one-question native pilot of this format is pending; preparation does
+not mean all 20 live references have been updated.
 
-Inspect individual answers and evidence as well as any aggregate result. An
-empty SQL reference is not a meaningful exact-SQL-match accuracy target. Read
+Inspect individual answers and evidence as well as any aggregate result. These
+reference rows support semantic grading, not exact SQL or result-table matching. Read
 [evaluation](EVALUATION.md), [validation](VALIDATION.md) and
 [comparison](COMPARISON.md) for the supported grading path and measured results.
 Creating the questions does not mean they have already been scored.
@@ -125,7 +128,7 @@ Creating the questions does not mean they have already been scored.
 | Processing fails | `document_ingestion_status` for safe stage/type error details. |
 | `ai_prep_search` unavailable | Workspace preview and actual processing environment. |
 | Genie cannot search or `vector_search()` returns 403 | Both `document_catalog` and `document_index` are attached data sources, the search function is configured, and existing index/warehouse/user permissions are valid. |
-| Benchmark UI offers only exact SQL grading | Use the documented Agent/reference-grading capability; do not interpret an empty SQL target as answer accuracy. |
+| Benchmark UI offers only exact SQL grading | Select Agent mode; static reference rows are not targets for Chat-mode SQL matching. |
 
 See [operations](OPERATIONS.md) for reruns and cleanup, and
 [hardening](HARDENING.md) before production use.

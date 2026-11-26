@@ -8,7 +8,7 @@ import pytest
 
 from src.genie_search.configuration import (
     CATALOG_COLUMNS, benchmark_identity, build_space, document_catalog_sql,
-    load_benchmark, question_parts, search_function_sql,
+    load_benchmark, question_parts, search_function_sql, sql_string_literal, static_reference_sql,
 )
 
 
@@ -53,7 +53,7 @@ def test_agent_attaches_catalogue_and_index_dependency_with_held_out_benchmarks(
     assert len(native) == 20
     for row in rows:
         item = native[row["inputs"]["query"]]
-        assert item["answer"] == [{"format": "SQL", "content": []}]
+        assert item["answer"] == [{"format": "SQL", "content": [static_reference_sql(row["expectations"])]}]
         assert row["expectations"]["expected_response"] in item["evaluation_note"][0]
         if row["inputs"].get("history"):
             assert len(item["question"]) == 2
@@ -92,3 +92,26 @@ def test_benchmark_identity_preserves_original_question_ids():
     assert set(identity["question_ids"]) == {row["id"] for row in rows}
     assert set(identity["question_ids"].values()) == {item["id"] for item in space["benchmarks"]["questions"]}
     assert "experiment_id" not in identity
+
+
+def test_static_reference_is_the_original_answer_without_live_retrieval():
+    expected = {
+        "expected_response": "The customer's path is C:\\PDFs\\latest.\nUse the original answer.",
+        "expected_facts": ["Don't invent facts", "Unicode café"],
+        "evidence": [{"filename": "author's guide.pdf", "pages": [2, 3]}],
+        "answerable": False,
+    }
+    sql = static_reference_sql(expected)
+    assert sql.startswith("SELECT 'The customer\\'s path is C:\\\\PDFs\\\\latest.\n")
+    assert "       FALSE AS answerable" in sql
+    assert sql_string_literal(json.dumps(expected["expected_facts"], ensure_ascii=False)) + " AS expected_facts" in sql
+    assert sql_string_literal(json.dumps(expected["evidence"], ensure_ascii=False)) + " AS evidence" in sql
+    assert "FROM " not in sql and "vector_search" not in sql and "SELECT 1" not in sql
+
+
+def test_all_twenty_references_are_constant_rows_with_original_answerability():
+    for record in load_benchmark(BENCHMARK):
+        sql = static_reference_sql(record["expectations"])
+        assert "FROM " not in sql and "vector_search" not in sql and "document_index" not in sql
+        expected_boolean = "TRUE" if record["expectations"]["answerable"] else "FALSE"
+        assert sql.endswith(f"{expected_boolean} AS answerable")

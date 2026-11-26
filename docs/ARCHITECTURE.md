@@ -79,10 +79,13 @@ or separately deployed judge model.
 ## Native benchmark configuration
 
 The benchmark file preserves the original 20 questions and references exactly.
-Configuration adds these to the Genie Agent using reference-answer grading notes
-and empty canonical SQL entries. No gold SQL is invented for open-ended document
-answers. Both follow-up cases carry their fixed history explicitly in the request
-context with unchanged final question text.
+The generator adds reference-answer grading notes and SQL queries that return
+the same answers, facts, evidence and answerability as fixed rows. These queries
+do not retrieve from the index: they are held-out reference fixtures for native
+Agent-mode semantic grading, not SQL or result-table matching. A one-question
+native pilot is pending; this generated configuration does not imply all 20 live
+references have been updated. Both follow-up cases carry their fixed history
+explicitly in the request context with unchanged final question text.
 
 Run and review benchmarks through the native Genie workflow available in the
 workspace. The setup code creates configuration, not a new measured score.

@@ -9,13 +9,22 @@ byte. Its SHA-256 is
 The two follow-up questions include the original fixed conversation history as
 request context before the unchanged final question. Previous assistant turns
 are not regenerated. Reference answers, facts and evidence pages are held-out
-Genie grading notes, not runtime instructions or examples.
+Genie grading notes and static SQL reference rows, not runtime instructions or
+examples.
 
 Open **Benchmarks** in the Genie agent and use Agent-mode assessment. Document
-questions do not have a single canonical SQL result, so their SQL answer fields
-are empty and their reference grading guidance is in the evaluation notes.
+questions do not have a single canonical passage-search SQL result. The generator
+therefore encodes each existing reference answer, facts, evidence and answerability
+as a fixed SQL result row. It does not search the index to create ground truth.
+The original reference grading guidance remains in the evaluation notes.
 This deployment uses Genie's native evaluation facilities; there is no external
 evaluation service or separately configured grading model.
+
+This format is for semantic assessment in **Agent mode**, not Chat-mode SQL or
+result-table matching. All 20 are prepared by the generator; a one-question
+native pilot is pending before claiming the missing-SQL warning is resolved or
+that all 20 live references have been updated. Other judge concerns still need
+individual review.
 
 For each question, inspect the actual search-function calls, retrieved passages,
 answer, source pages and native assessment. Finding a reference page does not

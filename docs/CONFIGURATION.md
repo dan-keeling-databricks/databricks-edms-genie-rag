@@ -86,6 +86,9 @@ not add broader grants.
 `scripts/setup_genie.py` writes a local review draft by default; `--apply` applies
 the function and creates or updates the selected Agent. The deploy command calls
 this apply step after the index exists. Native benchmarks come from
-`evaluation/benchmark.jsonl`; setup preserves its questions and uses reference
-notes rather than fabricated gold SQL. See [evaluation](EVALUATION.md) before
-interpreting benchmark grades.
+`evaluation/benchmark.jsonl`; setup preserves its questions and prepares static
+SQL rows containing the existing reference answers, facts, evidence and
+answerability, alongside the original grading notes. These support Agent-mode
+semantic assessment, not Chat-mode SQL matching. A one-question native pilot is
+pending; generated configuration does not mean all 20 live references have been
+updated. See [evaluation](EVALUATION.md) before interpreting benchmark grades.

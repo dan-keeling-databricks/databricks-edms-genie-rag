@@ -65,8 +65,30 @@ def load_benchmark(path):
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
 
 
+def sql_string_literal(value):
+    """Encode text for Databricks SQL without changing quotes or backslashes."""
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def static_reference_sql(expectations):
+    """Return the held-out answer as a constant row, without running retrieval.
+
+    This is an Agent-mode semantic reference fixture, not a target for matching
+    the SQL or result shape of the agent's passage searches. Structured facts
+    and evidence are JSON strings so their original values remain intact.
+    """
+    response = sql_string_literal(expectations["expected_response"])
+    facts = sql_string_literal(json.dumps(expectations["expected_facts"], ensure_ascii=False))
+    evidence = sql_string_literal(json.dumps(expectations["evidence"], ensure_ascii=False))
+    answerable = "TRUE" if expectations["answerable"] else "FALSE"
+    return (f"SELECT {response} AS expected_response,\n"
+            f"       {facts} AS expected_facts,\n"
+            f"       {evidence} AS evidence,\n"
+            f"       {answerable} AS answerable")
+
+
 def native_benchmarks(records):
-    """Held-out answer rubrics for Agent-mode evaluation, never fabricated gold SQL."""
+    """Held-out answers and grading notes for native Agent-mode evaluation."""
     questions = []
     for row in records:
         expected = row["expectations"]
@@ -79,10 +101,15 @@ def native_benchmarks(records):
         ]
         if not expected["answerable"]:
             notes.append("This question is unanswerable from the supplied corpus: require an explicit insufficient-evidence response.")
+        notes.append(
+            "The SQL answer is a static reference-answer row copied from the held-out benchmark; "
+            "expected_facts and evidence are JSON strings. Assess the Agent's answer semantically "
+            "using the criteria above, not by matching its search SQL or passage-result shape."
+        )
         questions.append({
             "id": stable_id("benchmark", row["id"]),
             "question": question_parts(row["inputs"]["query"], row["inputs"].get("history")),
-            "answer": [{"format": "SQL", "content": []}],
+            "answer": [{"format": "SQL", "content": [static_reference_sql(expected)]}],
             "evaluation_note": [note + "\n\n" for note in notes],
         })
     return {"questions": sorted(questions, key=lambda item: item["id"])}

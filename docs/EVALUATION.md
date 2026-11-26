@@ -21,8 +21,17 @@ review. They test faithful reading of the sample PDFs, not current product facts
 
 `src/genie_search/configuration.py` builds the native Agent benchmark entries.
 Each includes the question, reference answer, required facts, evidence pages and
-grading notes. No canonical SQL is fabricated for an open-ended PDF answer:
-the SQL answer entries are empty and the evaluation notes carry the references.
+grading notes. The generator also supplies a small SQL query that returns the
+existing reference answer as a fixed row, without searching the index. Its
+columns are `expected_response`, `expected_facts` and `evidence` (the latter two
+contain JSON text), plus the Boolean `answerable` flag. This gives Genie a
+non-empty reference without making the search system generate its own truth.
+
+These are static reference answers for **Agent-mode semantic grading**. They
+are not correct search queries to imitate and do not measure exact SQL matching,
+retrieval accuracy or identical result tables. The evaluation notes retain the
+original grading criteria. Reference answers remain outside the ordinary
+answering instructions and examples.
 
 The two follow-up tests supply the exact fixed previous turns as explicit request
 context alongside the unchanged final question. They are not silently converted
@@ -43,10 +52,13 @@ reapplying generated configuration.
 4. Inspect generated answers, document/page citations, source links and grading
    explanations, including the two insufficient-evidence cases.
 
-An empty SQL reference is not a meaningful exact-SQL-match target. If the available
-UI or API supports only SQL matching, do not present that result as document-answer
-accuracy. See [validation](VALIDATION.md) and [comparison](COMPARISON.md) for the
-native capabilities actually checked and any resulting scoring limits.
+Use **Agent mode**, not Chat-mode SQL comparison. The static reference row has a
+different purpose and shape from the passages returned by the agent's search.
+The generator prepares all 20 static references; that does not mean all 20 have
+been applied to the live Agent. A one-question native pilot is pending to check
+whether this format removes the missing-ground-truth warning. It does not
+automatically resolve other concerns raised by Genie's judge. See
+[validation](VALIDATION.md) and [comparison](COMPARISON.md) for observed results.
 
 Configuration is not execution: installing 20 benchmarks does not prove that a
 scored run completed. New measured results should be reported only after an
