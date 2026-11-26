@@ -43,14 +43,23 @@ original reference content exactly. The source benchmark file is unchanged.
 These queries do not retrieve from the index or derive ground truth from the
 agent being tested.
 
-Only the Auto Loader file-tracking question (`q07`) has been updated in the live
-Agent for a native pilot. The other nineteen questions retain their original
-references. **The Agent-mode grading pilot is pending**; SQL execution alone
-does not prove that this representation resolves `EMPTY_GOOD_SQL` or produces
-reliable semantic assessments. The public evaluation API supports Chat-mode
-creation; the native Agent-mode pilot must be launched through the workspace UI.
-The completed run is preserved. No successful repair or new score is claimed
-until that pilot is inspected.
+The Auto Loader file-tracking question (`q07`) was tested first in a native
+Agent-mode pilot launched through the workspace UI. Run
+`01f1e994b8a21501a329a110b982500b` completed with **1 Good, 0 Needs review** and
+no `EMPTY_GOOD_SQL` warning. Its reference SQL also executed successfully.
+
+All twenty live benchmark entries now include static reference SQL. After the
+update, the saved SQL was read back from Genie and executed on the warehouse:
+all answers, facts, evidence and answerability values matched the original
+benchmark exactly. Questions, fixed histories and runtime instructions were
+preserved. The original evaluation run and its assessments are unchanged.
+
+**A full revised twenty-question evaluation has not yet completed.** The pilot
+verifies that this reference format can receive an automatic native assessment;
+it does not establish overall accuracy or guarantee every question will be
+graded without review. The other judge concerns still require investigation.
+The public evaluation API supports Chat-mode creation; launch the revised
+Agent-mode run from the workspace UI.
 
 ## Saved-data checks
 

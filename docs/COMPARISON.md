@@ -21,10 +21,11 @@ This deployment uses Genie's native evaluation facilities; there is no external
 evaluation service or separately configured grading model.
 
 This format is for semantic assessment in **Agent mode**, not Chat-mode SQL or
-result-table matching. All 20 are prepared by the generator; a one-question
-native pilot is pending before claiming the missing-SQL warning is resolved or
-that all 20 live references have been updated. Other judge concerns still need
-individual review.
+result-table matching. The one-question native pilot was assessed **Good** with
+no missing-SQL warning. All twenty live references have now been updated and
+verified against the original answers. A full revised evaluation has not yet
+completed; this pilot is not a new twenty-question accuracy score. Other judge
+concerns still need individual review.
 
 For each question, inspect the actual search-function calls, retrieved passages,
 answer, source pages and native assessment. Finding a reference page does not

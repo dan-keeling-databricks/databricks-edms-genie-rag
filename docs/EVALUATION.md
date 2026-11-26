@@ -54,11 +54,12 @@ reapplying generated configuration.
 
 Use **Agent mode**, not Chat-mode SQL comparison. The static reference row has a
 different purpose and shape from the passages returned by the agent's search.
-The generator prepares all 20 static references; that does not mean all 20 have
-been applied to the live Agent. A one-question native pilot is pending to check
-whether this format removes the missing-ground-truth warning. It does not
-automatically resolve other concerns raised by Genie's judge. See
-[validation](VALIDATION.md) and [comparison](COMPARISON.md) for observed results.
+The one-question native pilot was assessed **Good** without the missing-ground-
+truth warning. All twenty live references have now been updated and verified to
+return the original answers exactly. The full revised evaluation has not yet
+completed. Supplying reference SQL does not automatically resolve other concerns
+raised by Genie's judge. See [validation](VALIDATION.md) and
+[comparison](COMPARISON.md) for observed results.
 
 Configuration is not execution: installing 20 benchmarks does not prove that a
 scored run completed. New measured results should be reported only after an

@@ -89,6 +89,7 @@ this apply step after the index exists. Native benchmarks come from
 `evaluation/benchmark.jsonl`; setup preserves its questions and prepares static
 SQL rows containing the existing reference answers, facts, evidence and
 answerability, alongside the original grading notes. These support Agent-mode
-semantic assessment, not Chat-mode SQL matching. A one-question native pilot is
-pending; generated configuration does not mean all 20 live references have been
-updated. See [evaluation](EVALUATION.md) before interpreting benchmark grades.
+semantic assessment, not Chat-mode SQL matching. All twenty live references
+have been updated after a successful one-question native pilot. See
+[evaluation](EVALUATION.md) before interpreting benchmark grades, and
+[validation](VALIDATION.md) for measured results.
