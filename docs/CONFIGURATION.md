@@ -1,150 +1,91 @@
-# Configuration guide
+# Configure the reference
 
-You should not need to edit Python code to move the solution to a new workspace.
-Use a Databricks CLI profile to select the workspace, bundle variables to name
-the resources, and environment settings to adjust the running agent.
+Workspace and derived-data resources are configurable. The mock EDMS remains a
+short hard-coded manifest over an existing source volume.
 
-Start with the [deployment quickstart](QUICKSTART.md). This page explains the
-settings after you understand the deployment steps.
+## Deployment command
 
-## Deployment settings
-
-`scripts/deploy.py` accepts the following options. Values are saved locally in
-`.databricks/bundle/demo/variable-overrides.json`; that file is not committed.
+```bash
+python scripts/deploy.py --profile YOUR_PROFILE --catalog YOUR_CATALOG --warehouse-id YOUR_WAREHOUSE_ID
+```
 
 | Option | Meaning | Default |
 | --- | --- | --- |
-| `--profile` | Your explicitly chosen Databricks CLI authentication profile. | Required |
-| `--catalog` | An existing Unity Catalog catalog where the solution can create schemas. | Required |
-| `--warehouse-id` | A usable SQL warehouse for reading MLflow's stored traces; serverless is preferred. | Required |
-| `--schema` | Dedicated schema for documents, model services and the search index. | `agentic_rag` |
-| `--app-name` | Workspace-unique Databricks App name. | `agent-agentic-pdf-rag` |
-| `--search-endpoint` | Name of the managed AI Search endpoint. | `agentic-pdf-rag-search` |
-| `--skip-sample-data` | Do not upload the public example corpus. Land your own PDFs before ingestion. | Off |
+| `--profile` | Explicit CLI profile selecting the workspace. | Required |
+| `--catalog` | Existing catalog for derived text and search function. | Required |
+| `--warehouse-id` | Warehouse used by SQL search and Genie. | Required |
+| `--schema` | Dedicated derived-data schema. | `edms_genie_rag` |
+| `--app-name` | Document-serving API app. | `edms-document-api` |
+| `--search-endpoint` | Managed AI Search endpoint. | `edms-genie-rag-search` |
+| `--source-volume` | Existing source as `catalog.schema.volume`. | `classic_stable_dankeeling.agentic_rag.source_documents` |
 
-Databricks App names cannot be changed in place. Changing `--app-name` creates
-a replacement app with a new URL and service identity. Use the setup script to
-apply the required resource permissions to that identity.
+The bundle is `databricks-edms-genie-rag`, target `demo`. Local overrides live in
+`.databricks/bundle/demo/variable-overrides.json`; generated IDs and Genie setup
+state live under `.local/`. These directories are excluded from Git. The source
+volume is not created or managed by this bundle.
 
-The bundle uses target `demo`. It also creates `<schema>_traces` for MLflow trace
-storage. Choose a dedicated schema so that this reference's resources are easy
-to identify and clean up.
+## Fixed API manifest and versions
 
-### Advanced bundle variables
+[`src/document_api/manifest.py`](../src/document_api/manifest.py) maps `doc-001`
+through `doc-029` to exact existing filenames. A runtime directory scan does not
+add documents. Change the manifest intentionally when changing the sample corpus.
 
-The variables are declared in [databricks.yml](../databricks.yml). Put overrides
-in `.databricks/bundle/demo/variable-overrides.json`, alongside the values saved
-by the deployment script. The script preserves existing advanced overrides.
+`SOURCE_VOLUME` accepts `/Volumes/catalog/schema/volume` or
+`catalog.schema.volume`. The bundle injects the configured source resource; code
+has the existing sample path as a default. Choosing another source
+requires the allowlisted filenames or an intentional adapter/manifest change.
 
-| Variable | Meaning | Default |
-| --- | --- | --- |
-| `agent_model` | Underlying foundation model behind the `agent_model` Unity Gateway service. | `system.ai.gpt-oss-120b` |
-| `judge_model` | Underlying model behind the independent `judge_model` service. | `system.ai.llama_v3_3_70b_instruct` |
-| `embedding_endpoint` | Model-serving endpoint used by AI Search to represent text numerically. | `databricks-gte-large-en` |
-| `extraction_schema` | JSON schema passed to `ai_extract` for document metadata. | Title, summary, and topics; see `databricks.yml` |
-| `pipeline_channel` | Pipeline release channel. The selected environment must support every document AI function. | `PREVIEW` |
+| Path | Behavior |
+| --- | --- |
+| `/health` | Process health, not a complete downstream access test. |
+| `/docs` | Generated API reference. |
+| `/documents` | Static IDs, filenames, relative PDF paths and version metadata. |
+| `/documents/{id}?version=latest` | Stream one PDF. Any string up to 128 characters resolves to the same file. |
 
-Use actual model names available in your workspace. Model availability and access
-can differ across workspaces. Model service names passed to the application are
-fully qualified Unity Catalog names, for example
-`your_catalog.agentic_rag.agent_model`; underlying model names are configured in
-the bundle. An embedding endpoint is configured separately from those services.
+PDF responses set `Cache-Control: no-store`, `X-Document-Versioning: mock` and
+`X-Document-Resolved-Version: latest`. The requested value is percent-encoded
+UTF-8 in `X-Document-Requested-Version`, as stated by
+`X-Document-Version-Encoding`; arbitrary accepted text cannot inject headers.
+Unknown IDs return 404 before source access. This version parameter does not
+implement refresh or historical files.
 
-## Agent and app settings
+The app runs `python run_app.py`. Uvicorn binds to `0.0.0.0` and the assigned
+`DATABRICKS_APP_PORT` (8000 locally). Runtime requirements are the SDK, FastAPI and
+Uvicorn. Development requirements add testing tools; the processing job gets its
+SDK from the bundle environment. The API uses Databricks-managed app credentials.
+For notebook-to-App calls, [auth.py](../src/edms_ingestion/auth.py) reads the
+current notebook credential and exchanges it for a short-lived OAuth credential
+whose **audience** is this App's OAuth client ID. Audience means the service the
+credential is intended to call. The helper keeps the result in memory, refreshes
+it before expiry and supplies it through a dedicated SDK credential provider.
+It does not write credentials or include them in notebook output. Workspace
+metadata calls retain a separate runtime SDK client; the exchange does not create
+a new caller identity or grant permission to use the App.
 
-The bundle supplies the core deployment settings in
-[resources/app.app.yml](../resources/app.app.yml). Optional agent settings, such
-as `MAX_SEARCHES` and `RETRIEVAL_K`, use the defaults below unless you add them to
-the app's `config.env` section and redeploy. The evaluation job sets its own
-`JUDGE_ENDPOINT`; it is not needed by the chat app. If you change agent settings,
-apply the same settings to the evaluation job when comparing its results.
-
-For local app development, set variables in your shell and authenticate with your
-chosen CLI profile. Never put credentials in a configuration file committed to Git.
-
-| Variable | Meaning | Default |
-| --- | --- | --- |
-| `AGENT_ENDPOINT` | Unity Gateway model-service name used to plan, assess and answer. | Required |
-| `VECTOR_SEARCH_INDEX` | Fully qualified AI Search index name: `catalog.schema.index`. | Required |
-| `MLFLOW_EXPERIMENT_ID` | Deployed MLflow experiment for agent traces and evaluation. | Required to run the agent |
-| `USE_AI_GATEWAY` | Route model calls through Unity Gateway. Set `false` only when intentionally using a model-serving endpoint instead. | `true` |
-| `AI_GATEWAY_BASE_URL` | Optional explicit URL for a supported gateway deployment. Normally leave unset; the application uses your workspace's Unity Gateway URL. | Unset |
-| `MAX_SEARCHES` | Maximum searches per question; must be between 1 and 10. | `3` |
-| `RETRIEVAL_K` | Maximum passages returned per search; must be between 1 and 50. | `6` |
-| `MAX_CONTEXT_CHARACTERS` | Total retrieved-text characters allowed in an agent prompt. Complete passages that exceed the remaining budget are omitted. | `48000` |
-| `MAX_HISTORY_MESSAGES` | Recent user/assistant messages passed for follow-up questions. Set `0` to omit chat context. | `12` |
-| `JUDGE_ENDPOINT` | Model-service name selected when setting up evaluation. Saved AI scorer definitions retain their registered model route. | Bundle notebooks supply the separate judge service |
-
-MLflow uses `MLFLOW_TRACKING_URI`, defaulting to `databricks`. When running locally
-with a named profile, use `databricks://YOUR_PROFILE` and set
-`DATABRICKS_CONFIG_PROFILE=YOUR_PROFILE` for SDK clients. The deployed app uses its
-automatically provided service identity; it does not need a personal token.
-
-The runtime uses the pinned Databricks SDK and OpenAI client directly, with plain
-MLflow. The SDK keeps authentication refreshed while the application points its
-model client at the workspace's Unity Gateway route. This deliberately avoids
-the current `databricks-openai` package's local Spark/Databricks Connect dependency
-chain inside serverless jobs. The SDK factory is deprecated but supported by the
-pinned version; a future lean replacement can be adopted after compatibility
-testing. This does not change model access or require managing tokens yourself.
-
-The serverless evaluation notebooks install `mlflow-skinny` at the same pinned MLflow
-version. It includes GenAI evaluation and tracing while omitting unrelated model
-training and web-server packages. The app/local requirements use the full MLflow
-distribution; agent behavior, scorers, prompts, and MLflow API versions are shared.
-
-`MLFLOW_TRACING_SQL_WAREHOUSE_ID` identifies the warehouse used to read Unity
-Catalog traces. The bundle supplies it and grants the app's identity warehouse
-access. The experiment is bound to its trace schema during deployment; changing
-an environment variable is not a migration of an existing experiment's storage.
-
-### Managed evaluation settings
-
-The explicit `setup_evaluation` job seeds
-`<catalog>.<schema>.evaluation_questions` when it does not exist, links it to the
-experiment and registers scorer versions. If the dataset already exists, setup
-leaves its records unchanged. The regular `evaluate_agent` job reads those
-managed assets; it does not seed questions or register definitions.
-
-| Notebook or job parameter | Meaning | Default |
-| --- | --- | --- |
-| `dataset_name` | Fully qualified MLflow-managed question dataset. The bundle supplies it. | `<catalog>.<schema>.evaluation_questions` |
-| `dataset_version` | A saved dataset version to evaluate. | Blank: resolve latest once when the run starts |
-| `scorer_versions` | JSON object mapping all six active scorer names to registered version numbers. | `{}`: resolve latest once when the run starts |
-
-Inspect dataset and scorer versions in the MLflow experiment. The evaluation
-notebook records the resolved versions with its run so they can be selected for
-a repeatable comparison. Updating the model route in a saved AI scorer requires
-registering a new definition/version; changing an environment variable alone
-does not rewrite the registry. See [evaluation](EVALUATION.md).
-
-### Architecture links and startup
+## Search and Genie settings
 
 | Variable | Meaning |
 | --- | --- |
-| `DATABRICKS_HOST` | Workspace URL. Databricks Apps provides this automatically. |
-| `SOURCE_VOLUME` | Landing volume, as `/Volumes/catalog/schema/volume` or `catalog.schema.volume`. |
-| `PIPELINE_ID` | Document-processing pipeline ID. |
-| `INGESTION_JOB_ID` | Job that runs processing and synchronizes the index. |
-| `EVALUATION_JOB_ID` | Benchmark evaluation job ID. |
-| `REPOSITORY_URL` | Optional link to your copy of the source repository. |
-| `DATABRICKS_APP_PORT` | Port assigned by Databricks Apps. `run_app.py` reads it; local default is `8000`. |
+| `embedding_endpoint` | Managed AI Search embeddings; default `databricks-gte-large-en`. |
+| `extraction_schema` | JSON field schema for `ai_extract`; default title, summary and topics. |
+| `api_base_url` | Deployed API root; setup fills it after starting the app. |
+| `.local/genie-state.json` | Native Genie Agent ID and URL saved by setup. |
 
-Resource IDs used for links come from the bundle, rather than being copied into
-the application. Missing optional link settings simply omit those links.
-`app.yaml` also disables Streamlit's CORS/XSRF checks for the Databricks Apps
-reverse proxy and disables usage telemetry. Databricks handles workspace sign-in
-and app access; keep the app behind that managed access layer.
+Genie manages its own answering model. There is no customer-selected answering
+model or separate judge service in this deployment.
 
-## PDF preparation settings
-
-The SQL pipeline reads the named parameters `:source_volume` and
-`:extraction_schema`. The bundle binds the landing volume and the JSON metadata
-schema declared by its `extraction_schema` variable. These appear under
-**Parameters** in the pipeline settings. See [PDF pipeline](PIPELINE.md) for the
-format and outputs.
-
-Changing extraction logic or chunk preparation can change stored content and
-search results. Follow the reprocessing steps, refresh the index, and rerun the
-benchmark before comparing the new behavior. Replacing or deleting PDFs in
-place is outside the append-only reference ingestion contract.
+`src/genie_search/configuration.py` builds the UC function and Agent configuration.
+Genie attaches both the metadata-only `document_catalog` view and the existing
+`document_index` as data sources, alongside `search_documents`. The view provides
+inventory fields: document IDs, filenames, API URLs, version metadata, titles
+and page counts. The index attachment is required for downstream query
+authorization; Unity Catalog exposes it as a `FOREIGN` table. Instructions
+configure passage retrieval through the function, while the attached index and
+underlying permissions remain part of Genie's data access. This attachment does
+not add broader grants.
+`scripts/setup_genie.py` writes a local review draft by default; `--apply` applies
+the function and creates or updates the selected Agent. The deploy command calls
+this apply step after the index exists. Native benchmarks come from
+`evaluation/benchmark.jsonl`; setup preserves its questions and uses reference
+notes rather than fabricated gold SQL. See [evaluation](EVALUATION.md) before
+interpreting benchmark grades.

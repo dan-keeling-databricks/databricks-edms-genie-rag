@@ -1,41 +1,35 @@
 bundle:
-  name: databricks-agentic-rag
-
+  name: databricks-edms-genie-rag
 include:
-  - resources/*.yml
-
+- resources/*.yml
 variables:
   catalog:
-    description: Existing Unity Catalog catalog where this solution may create schemas.
+    description: Existing Unity Catalog catalog for the derived search data.
   schema:
-    description: Dedicated schema for PDFs and prepared documents.
-    default: agentic_rag
+    default: edms_genie_rag
   warehouse_id:
-    description: Serverless SQL warehouse used to read MLflow traces.
+    description: Serverless SQL warehouse for vector_search() and Genie.
   app_name:
-    default: agent-agentic-pdf-rag
+    default: edms-document-api
+  source_volume:
+    description: Existing mock EDMS source; this deployment never copies or modifies
+      its PDFs.
+    default: classic_stable_dankeeling.agentic_rag.source_documents
   search_endpoint:
-    default: agentic-pdf-rag-search
-  agent_model:
-    description: Open-weight foundation model behind the governed agent service.
-    default: system.ai.gpt-oss-120b
-  judge_model:
-    default: system.ai.llama_v3_3_70b_instruct
+    default: edms-genie-rag-search
   embedding_endpoint:
     default: databricks-gte-large-en
+  api_base_url:
+    description: URL of the document API App; setup fills this after App creation.
+    default: ''
   extraction_schema:
-    description: JSON schema for document metadata extracted by ai_extract.
-    default: >-
-      {"title":{"type":"string","description":"The document title."},"summary":{"type":"string","description":"A brief factual summary of the document in two sentences."},"topics":{"type":"array","items":{"type":"string"},"description":"Up to five short subject labels supported by the document."}}
-  pipeline_channel:
-    description: Requires a runtime supporting ai_prep_search; verify in your workspace.
-    default: PREVIEW
-
+    description: Descriptive metadata schema, matching the original reference implementation.
+    default: '{"title":{"type":"string","description":"The document title."},"summary":{"type":"string","description":"A
+      brief factual summary of the document in two sentences."},"topics":{"type":"array","items":{"type":"string"},"description":"Up
+      to five short subject labels supported by the document."}}'
 sync:
   exclude:
-    - tmp/**
-    - tests/**
-
+  - tests/**
 targets:
   demo:
     default: true

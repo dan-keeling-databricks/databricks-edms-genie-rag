@@ -128,3 +128,47 @@ def test_wrong_source_table_is_rejected_without_sync():
     with pytest.raises(ValueError, match="another source table"):
         refresh(workspace)
     workspace.vector_search_indexes.sync_index.assert_not_called()
+
+
+def test_existing_provisioning_index_finishes_initial_update_before_fresh_sync():
+    workspace = Mock()
+    workspace.vector_search_indexes.get_index.side_effect = [
+        index(IndexStatus.PROVISIONING_ENDPOINT, False, None),
+        index(IndexStatus.PROVISIONING_INITIAL_SNAPSHOT, False),
+        index(), index(), index(),
+    ]
+    workspace.pipelines.list_updates.side_effect = [
+        updates("initial", UpdateInfoState.RUNNING),
+        updates("initial", UpdateInfoState.COMPLETED),
+        updates("initial", UpdateInfoState.COMPLETED),  # Stale after our refresh request.
+        updates("fresh", UpdateInfoState.COMPLETED),
+    ]
+
+    def sync(_):
+        assert workspace.vector_search_indexes.get_index.call_count == 3
+        assert workspace.pipelines.list_updates.call_count == 2
+
+    workspace.vector_search_indexes.sync_index.side_effect = sync
+    refresh(workspace)
+    workspace.vector_search_indexes.sync_index.assert_called_once_with("catalog.rag.search")
+    assert workspace.pipelines.list_updates.call_count == 4
+    assert workspace.vector_search_indexes.get_index.call_count == 5
+
+
+def test_existing_endpoint_provisioning_timeout_does_not_request_sync(monkeypatch):
+    workspace = Mock()
+    workspace.vector_search_indexes.get_index.return_value = index(IndexStatus.PROVISIONING_ENDPOINT, False)
+    workspace.pipelines.list_updates.return_value = ListUpdatesResponse(updates=[])
+    monkeypatch.setattr(sync_index.time, "monotonic", Mock(side_effect=[0, 2]))
+    with pytest.raises(TimeoutError, match="before a refresh"):
+        refresh(workspace, timeout=1)
+    workspace.vector_search_indexes.sync_index.assert_not_called()
+
+
+def test_failed_initial_backing_update_is_reported_without_requesting_another_sync():
+    workspace = Mock()
+    workspace.vector_search_indexes.get_index.return_value = index(IndexStatus.PROVISIONING_INITIAL_SNAPSHOT, False)
+    workspace.pipelines.list_updates.return_value = updates("initial", UpdateInfoState.FAILED)
+    with pytest.raises(RuntimeError, match="initial ended with FAILED"):
+        refresh(workspace)
+    workspace.vector_search_indexes.sync_index.assert_not_called()

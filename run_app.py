@@ -1,12 +1,8 @@
-"""Start Streamlit on the port assigned by Databricks Apps (8000 locally)."""
+"""Start the API on the port assigned by Databricks Apps."""
 
 import os
-import sys
+
+import uvicorn
 
 if __name__ == "__main__":
-    os.execv(sys.executable, [
-        sys.executable, "-m", "streamlit", "run", "app.py",
-        "--server.address", "0.0.0.0",
-        "--server.port", os.getenv("DATABRICKS_APP_PORT", "8000"),
-        "--server.headless", "true",
-    ])
+    uvicorn.run("app:app", host="0.0.0.0", port=int(os.getenv("DATABRICKS_APP_PORT", "8000")))

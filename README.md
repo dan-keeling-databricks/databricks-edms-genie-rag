@@ -1,123 +1,89 @@
-# Ask questions of your PDFs on Databricks
+# Ask questions of documents through Genie
 
-This is a small, working reference implementation that turns a folder of PDFs
-into a question-answering assistant. It is designed to help you understand the
-moving parts, deploy your own copy, and then adapt it to your documents.
+This reference answers questions about PDFs from a document API, without making
+a new landing copy of those PDFs. **Databricks Genie is the question-and-answer
+interface.** A small FastAPI app serves the documents.
 
-The assistant finds relevant passages, uses them to write an answer, and shows
-which documents and pages support that answer. You can ask follow-up questions
-in the same chat. If the documents do not provide enough evidence, the assistant
-should say so.
+The API stands in for an electronic document management system (EDMS). Its fixed
+manifest links to 29 existing PDFs in
+`/Volumes/classic_stable_dankeeling/agentic_rag/source_documents`. This existing
+source is the explicit mock-EDMS exception; setup creates no new PDF volume.
 
-**Start here: [deployment quickstart](docs/QUICKSTART.md).** It walks through the
-prerequisites, deployment, your first question, and the benchmark.
+**Start with the [deployment quickstart](docs/QUICKSTART.md).**
 
 ## How it works
 
-1. **Put PDFs in a volume.** A Unity Catalog volume is a governed folder in
-   Databricks. The sample loader can fill it with public example documents.
-2. **Read and prepare them.** An on-demand job uses Auto Loader to pick up new
-   files. Three built-in AI functions read the pages (`ai_parse_document`),
-   prepare searchable passages (`ai_prep_search`), and extract a title, short
-   summary, and topics (`ai_extract`). Their results are saved as tables.
-3. **Make the passages searchable.** Databricks AI Search, formerly called
-   Vector Search, builds an index that can find passages by meaning as well as
-   keywords.
-4. **Ask the assistant.** A Streamlit app hosts a small LangGraph agent. For each
-   question, it searches, checks whether the evidence is enough, and can refine
-   its search. It makes at most three searches by default, then answers with
-   document/page citations or acknowledges missing evidence.
-5. **Inspect and measure it.** MLflow records traces: the steps, model calls,
-   searches, and timings behind an answer. Its managed dataset holds the test
-   questions and reference answers; registered scorers define how to judge them.
-   A separate notebook job evaluates the agent and saves its results in MLflow.
+1. **Read the API.** List document IDs, then stream each PDF from its existing
+   location using the app's managed Databricks identity.
+2. **Prepare useful text.** A notebook reads one PDF response in memory.
+   `ai_parse_document` reads the pages, `ai_prep_search` prepares search passages,
+   and `ai_extract` captures a title, summary and topics.
+3. **Save the search material.** Delta tables store derived text, metadata and
+   processing status. Their change data feed tracks saved text changes.
+4. **Build AI Search.** A managed-embedding Delta Sync index makes passages
+   searchable by meaning and keywords.
+5. **Connect Genie.** A Unity Catalog SQL table-valued function wraps
+   `vector_search()`. The native Genie Agent uses it to retrieve evidence and
+   answer with document/page citations and source API links. Genie also attaches
+   the metadata-only `document_catalog` view for inventory and `document_index`
+   for query authorization. The function is the configured passage-search route;
+   underlying data permissions still apply.
+6. **Check answers in Genie.** The same 20 benchmark questions and reference
+   grading notes are configured in the Agent's native benchmark area.
 
-This approach is often called **retrieval-augmented generation**, or **RAG**:
-find useful source material first, then ask the model to answer using it.
-“Agentic” means the assistant can decide to improve its search before answering.
+A **table-valued function** is a named SQL function returning rows: here, matching
+passages and their source details. **RAG** means finding evidence before asking
+a model to answer.
 
-## What you get
+Both connections are authenticated: the processing notebook uses temporary,
+App-specific credentials held in memory to call the API, and the API uses its
+own managed identity to read the existing volume. See
+[configuration](docs/CONFIGURATION.md) for the OAuth exchange.
 
-- A **Chat** tab with source passages, page references, follow-up questions, and
-  links to traces when available.
-- An **Agent activity** tab with a diagram of the actual LangGraph steps and a
-  history of saved runs. Pick a run to inspect its timestamp, searches, model
-  call inputs and outputs, and recorded decisions; refresh the list to find newer
-  runs, or open the full trace in MLflow.
-- An **Architecture** tab explaining the deployed flow, with links to its volume,
-  tables, pipeline, search index, jobs, and MLflow experiment.
-- A portable **Databricks bundle**: a set of configuration files that creates the
-  solution's resources in your own workspace.
-- A fixed version of public sample PDFs, test questions with answers checked
-  against those documents, and instructions for managing questions and comparing
-  changes in MLflow's Datasets, Scorers and evaluation runs.
-- Notes on what to change before operating this as a production service.
+## Deliberately simple
 
-The sample contains **29 public Databricks PDFs**. Larger collections need
-separate performance and capacity testing.
+- Document IDs and filenames are hard-coded in
+  [the manifest](src/document_api/manifest.py). The existing source-volume path
+  has a default and an optional override.
+- Versioning is a mock: `version=latest`, `version=1` and any other accepted
+  version string return the same file. Response headers disclose that behavior.
+- The API has no upload, refresh, deletion, local PDF cache or chatbot. Databricks
+  Apps handles sign-in and access to the shared API.
+- Genie manages its own answering model and native benchmarks. The deployment
+  needs no separate judge model, custom comparison agent or evaluation service.
 
-## Deploy your own copy
+## Deploy your copy
 
-After completing the [quickstart prerequisites](docs/QUICKSTART.md#before-you-start),
-the setup command is:
+After completing the [quickstart prerequisites](docs/QUICKSTART.md#before-you-start):
 
 ```bash
-python scripts/deploy.py \
-  --profile YOUR_PROFILE \
-  --catalog YOUR_CATALOG \
-  --warehouse-id YOUR_WAREHOUSE_ID
+python scripts/deploy.py --profile YOUR_PROFILE --catalog YOUR_CATALOG --warehouse-id YOUR_WAREHOUSE_ID
 ```
 
-You choose the workspace through your Databricks CLI profile. Configuration
-controls resource names and model endpoints; you do not edit the application
-code to change workspaces. The setup command deploys the bundle, loads the sample
-PDFs, runs ingestion and index preparation, and starts the app. Next, run the
-explicit evaluation setup job once to seed MLflow's managed questions and
-registered scorers. Ordinary evaluations use those managed assets and preserve
-your edits. The [quickstart](docs/QUICKSTART.md#5-set-up-and-run-evaluation)
-shows both commands.
+Setup creates the API, derived-data schema and search endpoint; processes the
+PDFs; builds the index; creates the UC search function; and configures Genie with
+20 native benchmark questions. It prints the API and Genie links. The original
+repository, deployment and results remain untouched.
 
-The solution prefers serverless compute and open-weight answer/judge models
-through Databricks' gateway. The built-in document AI functions select their own
-platform-managed models. Feature and model availability varies by workspace;
-see the quickstart before deploying.
+The sample path is intentionally specific to this mock corpus. For another
+workspace, choose an accessible existing source with the same filenames or adapt
+the small API/manifest to your own document system. See
+[configuration](docs/CONFIGURATION.md).
 
-## Understand and adapt it
+## Read and adapt
 
-| Read this | To understand |
+| Guide | What it explains |
 | --- | --- |
-| [Quickstart](docs/QUICKSTART.md) | How to deploy, load documents, ask questions, and run evaluation. |
-| [PDF pipeline](docs/PIPELINE.md) | The saved stages, search-table fields, provenance, and processing errors. |
-| [SQL pipeline code](src/pipeline/documents.sql) | The Auto Loader, document AI, chunking, and processing-status definitions. |
-| [Architecture](docs/ARCHITECTURE.md) | What each component does and how the pieces fit together. |
-| [Configuration](docs/CONFIGURATION.md) | Settings for your workspace, models, and agent behavior. |
-| [Evaluation](docs/EVALUATION.md) | How the benchmark, AI judges, and comparison runs work. |
-| [Measured baseline](docs/BASELINE.md) | Native MLflow results, failed examples, and limitations for the current questions. |
-| [Validation record](docs/VALIDATION.md) | What was actually checked and any remaining limitations. |
-| [Operations](docs/OPERATIONS.md) | Adding documents, checking failures, permissions, costs, and cleanup. |
-| [Operational hardening](docs/HARDENING.md) | What to add for production access control, reliability, cost management, and quality assurance. |
-| [Agent code](src/rag/agent.py) | How the bounded search-and-answer loop works. |
-| [Starter benchmark](evaluation/benchmark.jsonl) | Portable seed questions and references; manage the live dataset in MLflow after setup. |
+| [Quickstart](docs/QUICKSTART.md) | Deployment, your first Genie question and native benchmarks. |
+| [Architecture](docs/ARCHITECTURE.md) | API, processing, AI Search function and native Genie Agent. |
+| [Document processing](docs/PIPELINE.md) | Transient data, saved tables and retries. |
+| [Configuration](docs/CONFIGURATION.md) | Workspace settings, fixed manifest and deployment variables. |
+| [Evaluation](docs/EVALUATION.md) | Identical benchmark questions, reference grading and manual comparison. |
+| [Operations](docs/OPERATIONS.md) | Reruns, permissions, troubleshooting and cleanup. |
+| [Hardening](docs/HARDENING.md) | Production access control, document lifecycle and reliability work. |
+| [Validation](docs/VALIDATION.md) | Checks actually performed and their limits. |
+| [Comparison](docs/COMPARISON.md) | Observed capabilities and results, including scoring differences. |
 
-The evaluation questions omit source-document titles and filenames, including in
-follow-up histories. Scoring references retain the supporting pages and quotes.
-
-The starter reference answers were authored from the sample documents. They
-are a starting point for review, rather than customer-approved answers. AI judge
-scores are useful measurements, not a guarantee that an answer is correct.
-
-## Scope
-
-All authorized app users search the same shared document collection and can
-inspect its shared historical agent traces in **Agent activity**, including
-questions, retrieved passages, and model inputs and outputs from other runs.
-The tab shows saved steps and explicit decisions, such as whether more evidence
-was needed. Interactive chat history lasts for the current session; saved MLflow
-traces remain available according to the deployment's retention policy.
-Ingestion is on demand and handles new PDFs;
-replacement, deletion, persistent conversations, and per-document access rules
-are described as follow-on work in the hardening guide.
-
-This is a reference implementation intended to be read and adapted. Before
-exposing sensitive documents or relying on answers for important decisions,
-review the access, tracing, and quality controls in that guide.
+Reference answers were derived from sample PDFs and still need customer review.
+Benchmark configuration alone is not a measured score. All authorized readers
+share the collection; production document-level permissions remain follow-on work.

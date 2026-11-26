@@ -1,16 +1,24 @@
 resources:
   jobs:
     ingest_documents:
-      name: PDF RAG - ingest documents and refresh search
+      name: EDMS Genie - process documents from API
       max_concurrent_runs: 1
       tasks:
         - task_key: prepare
-          pipeline_task:
-            pipeline_id: ${resources.pipelines.prepare_documents.id}
-        - task_key: refresh_search
+          environment_key: processing
+          notebook_task:
+            notebook_path: ../notebooks/ingest_documents.py
+            base_parameters:
+              source_root: ${workspace.file_path}
+              catalog: ${var.catalog}
+              schema: ${var.schema}
+              api_base_url: ${var.api_base_url}
+              app_name: ${var.app_name}
+              extraction_schema: ${var.extraction_schema}
+        - task_key: build_index
           depends_on:
             - task_key: prepare
-          environment_key: sdk
+          environment_key: processing
           spark_python_task:
             python_file: ../scripts/sync_index.py
             parameters:
@@ -23,7 +31,7 @@ resources:
               - --embedding-endpoint
               - ${var.embedding_endpoint}
       environments:
-        - environment_key: sdk
+        - environment_key: processing
           spec:
             environment_version: '4'
             dependencies:

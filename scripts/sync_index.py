@@ -1,5 +1,6 @@
 """Create the search index after its source table exists, then refresh it.
 
+Only derived text and metadata are synchronized; no PDF bytes are stored.
 The bundle owns the search endpoint. This small job handles the index because
 Databricks requires the pipeline's source table to exist before index creation.
 """
@@ -21,7 +22,34 @@ def latest_update(workspace, pipeline_id):
     return updates[0] if updates else None
 
 
+def wait_before_sync(workspace, index_name, index, deadline):
+    """An index may already exist while its first endpoint/update provisions."""
+    while True:
+        status = index.status
+        detail = status.detailed_state if status else None
+        if detail in {IndexStatus.OFFLINE_FAILED, IndexStatus.ONLINE_PIPELINE_FAILED}:
+            raise RuntimeError(f"Index {index_name} update failed: {status.as_dict()}")
+        spec = index.delta_sync_index_spec
+        previous = latest_update(workspace, spec.pipeline_id) if spec and spec.pipeline_id else None
+        if previous and previous.state in {UpdateInfoState.FAILED, UpdateInfoState.CANCELED}:
+            raise RuntimeError(
+                f"Index {index_name} backing pipeline update {previous.update_id} "
+                f"ended with {previous.state.value}; inspect pipeline {spec.pipeline_id}"
+            )
+        if (status and status.ready
+                and detail in {None, IndexStatus.ONLINE_NO_PENDING_UPDATE, IndexStatus.ONLINE}
+                and previous and previous.update_id and previous.state == UpdateInfoState.COMPLETED):
+            return previous
+        if time.monotonic() >= deadline:
+            raise TimeoutError(f"Index {index_name} did not finish provisioning its initial update before a refresh")
+        print(f"Waiting before refresh: {status.as_dict() if status else 'starting'}", flush=True)
+        time.sleep(10)
+        index = workspace.vector_search_indexes.get_index(index_name)
+
+
 def refresh_index(workspace, index_name, source_table, endpoint, embedding_endpoint, timeout=1800):
+    # Provisioning and the requested refresh share one bounded wait budget.
+    deadline = time.monotonic() + timeout
     previous_update_id = None
     try:
         index = workspace.vector_search_indexes.get_index(index_name)
@@ -35,7 +63,8 @@ def refresh_index(workspace, index_name, source_table, endpoint, embedding_endpo
                     name="chunk_to_embed", embedding_model_endpoint_name=embedding_endpoint,
                 )],
                 columns_to_sync=["chunk_to_retrieve", "source_path", "filename", "page_start",
-                                 "page_end", "title", "summary", "topics", "document_id"],
+                                 "page_end", "title", "summary", "topics", "document_id",
+                                 "source_url", "requested_version", "resolved_version", "versioning"],
             ),
         )
         print(f"Created {index_name}", flush=True)
@@ -43,14 +72,11 @@ def refresh_index(workspace, index_name, source_table, endpoint, embedding_endpo
         spec = index.delta_sync_index_spec
         if not spec or spec.source_table != source_table:
             raise ValueError("Existing index points to another source table; choose a new index name")
-        if not spec.pipeline_id:
-            raise RuntimeError("Existing index has no backing pipeline ID; wait for provisioning before retrying")
-        previous = latest_update(workspace, spec.pipeline_id)
-        previous_update_id = previous.update_id if previous else None
+        previous = wait_before_sync(workspace, index_name, index, deadline)
+        previous_update_id = previous.update_id
         workspace.vector_search_indexes.sync_index(index_name)
         print(f"Refreshing {index_name}", flush=True)
 
-    deadline = time.monotonic() + timeout
     last_status = "starting"
     while time.monotonic() < deadline:
         index = workspace.vector_search_indexes.get_index(index_name)
