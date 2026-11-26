@@ -21,11 +21,22 @@ This deployment uses Genie's native evaluation facilities; there is no external
 evaluation service or separately configured grading model.
 
 This format is for semantic assessment in **Agent mode**, not Chat-mode SQL or
-result-table matching. The one-question native pilot was assessed **Good** with
-no missing-SQL warning. All twenty live references have now been updated and
-verified against the original answers. A full revised evaluation has not yet
-completed; this pilot is not a new twenty-question accuracy score. Other judge
-concerns still need individual review.
+result-table matching. A one-question pilot was assessed Good, but the following
+full run returned 11 Good and 9 Bad, with `RESULT_MISSING_COLUMNS` on every Bad
+result. This is evidence that SQL-result comparison can contaminate assessment
+of the final narrative. It is not a validated 55% semantic accuracy score.
+
+A controlled grading-note trial has completed. Its unchanged original twenty
+entries received 13 Good and 7 Bad; six temporary copies tested three note
+formulations on two questions with the same SQL references. A and B matched
+the baseline on those two questions, while C performed worse. All eight final
+narratives differed, so a causal note-only improvement was not established.
+No alternative was adopted, and the temporary copies have been removed.
+
+The original twenty controls changed ratings across runs despite unchanged
+notes. This variation, ongoing SQL-shape flags and some questionable additional
+claims in generated answers prevent a clean semantic-accuracy comparison.
+Inspect actual facts and citations before interpreting an aggregate score.
 
 For each question, inspect the actual search-function calls, retrieved passages,
 answer, source pages and native assessment. Finding a reference page does not

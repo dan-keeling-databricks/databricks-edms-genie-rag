@@ -103,7 +103,7 @@ def main(argv=None):
              "function_name": f"{args.catalog}.{args.schema}.search_documents",
              "metadata_view": f"{args.catalog}.{args.schema}.document_catalog",
              **identity,
-             "native_benchmark_mode": "Agent-mode semantic grading with static reference SQL; not Chat SQL or result-set matching."}
+             "native_benchmark_mode": "Agent-mode reference SQL and notes; SQL-shape checks can affect grades, so review final answers."}
     state_file.write_text(json.dumps(state, indent=2))
     print(json.dumps(state, indent=2), flush=True)
 

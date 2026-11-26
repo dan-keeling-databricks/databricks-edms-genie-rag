@@ -54,12 +54,34 @@ reapplying generated configuration.
 
 Use **Agent mode**, not Chat-mode SQL comparison. The static reference row has a
 different purpose and shape from the passages returned by the agent's search.
-The one-question native pilot was assessed **Good** without the missing-ground-
-truth warning. All twenty live references have now been updated and verified to
-return the original answers exactly. The full revised evaluation has not yet
-completed. Supplying reference SQL does not automatically resolve other concerns
-raised by Genie's judge. See [validation](VALIDATION.md) and
-[comparison](COMPARISON.md) for observed results.
+The initial one-question pilot was assessed Good, but the subsequent full run
+produced nine Bad results carrying `RESULT_MISSING_COLUMNS`. The reference row
+and retrieval results have different schemas. These grades cannot be treated
+as a reliable measurement of semantic equivalence without reviewing the final
+answers and assessment reasons. Successful execution of reference SQL alone does
+not validate the native grading method.
+
+Three alternative grading-note preambles are recorded in
+[`evaluation/agent_note_variants.json`](../evaluation/agent_note_variants.json).
+They emphasize final-answer meaning, distinguish reference records from source
+passages, or specify a fact-and-evidence assessment sequence. All retain factual,
+citation and abstention requirements. They are experimental: a note cannot be
+assumed to override a built-in SQL comparison.
+
+The completed trial added six diagnostic copies: three note variants for each
+of two questions, with the original entries serving as controls. Every copy
+kept its original question and SQL answer. Variants A and B matched the original
+notes; C performed worse on these two questions. All eight final narratives
+differed, so the run does not isolate note-only effects. No alternative was
+adopted, and all six temporary entries have been removed. The live Agent again
+contains the original twenty benchmarks with their existing SQL references.
+See [validation](VALIDATION.md) and [comparison](COMPARISON.md) for results.
+
+Some responses also added stronger claims about costs, ownership or proprietary
+APIs than the reference answer supports. Required-fact coverage alone does not
+establish that every claim is grounded. Review both the final narrative and the
+assessment reasons; do not automatically classify every SQL-flagged Bad result
+as a false positive.
 
 Configuration is not execution: installing 20 benchmarks does not prove that a
 scored run completed. New measured results should be reported only after an

@@ -88,6 +88,13 @@ their fixed history explicitly in the request context with unchanged final
 question text. See [validation](VALIDATION.md) for the completed pilot and the
 status of the full benchmark run.
 
+The native benchmark stack has also reported SQL-column mismatches between
+these reference rows and retrieved passages. The intended semantic grading
+behavior is under validation; reference-row execution alone does not establish
+that automatic grades measure final-answer quality. Three note formulations
+were tested without changing the answering agent; none demonstrated improvement
+on the two test questions. See [validation](VALIDATION.md).
+
 Run and review benchmarks through the native Genie workflow available in the
 workspace. The setup code creates configuration, not a new measured score.
 Compare individual outputs with the original results manually; scoring methods

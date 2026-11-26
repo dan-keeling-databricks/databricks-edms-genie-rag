@@ -54,12 +54,52 @@ all answers, facts, evidence and answerability values matched the original
 benchmark exactly. Questions, fixed histories and runtime instructions were
 preserved. The original evaluation run and its assessments are unchanged.
 
-**A full revised twenty-question evaluation has not yet completed.** The pilot
-verifies that this reference format can receive an automatic native assessment;
-it does not establish overall accuracy or guarantee every question will be
-graded without review. The other judge concerns still require investigation.
-The public evaluation API supports Chat-mode creation; launch the revised
-Agent-mode run from the workspace UI.
+The following full Agent-mode run, `01f1e995845316ca970bd2968d3ac3ac`, completed
+with **11 Good and 9 Bad**. Every Bad result included `RESULT_MISSING_COLUMNS`
+alongside a judge concern. For example, the LLM-definition question retrieved
+passages with twelve source/content columns, while the SQL reference returned
+four grading-reference columns. Its final narrative contained a definition, but
+the assessment still carried the schema-mismatch reason. The single passing
+pilot did not establish that the method reliably assessed semantic equivalence.
+Do not interpret this run as a validated 55% semantic accuracy result, or assume
+that every Bad result is a false positive: unsupported additions and citation
+quality also need review.
+
+## Controlled grading-note trial
+
+Run `01f1e997cae5175bb33dabe5974c5e47` completed three alternative evaluation-note
+formulations on the LLM-definition and open-source-hosting questions. It contained
+the twenty unchanged original entries plus six temporary copies. Copies retained
+the original question and SQL answer; only the evaluation-note preamble changed.
+Runtime instructions and the source benchmark file remained unchanged.
+
+The formulations emphasize final text (A), distinguish the two output contracts
+(B), or prescribe fact-and-evidence assessment steps (C). They retain the
+original reference facts, citations and abstention requirements.
+
+| Question | Original notes | A | B | C |
+| --- | --- | --- | --- | --- |
+| LLM definition | Good | Good | Good | Bad |
+| Self-hosting and fine-tuning benefits | Bad | Bad | Bad | Bad |
+
+Every Bad result in this table still included `RESULT_MISSING_COLUMNS` and a
+judge concern about instruction compliance or business logic. A and B did not
+outperform the same-run controls; C performed worse. Every final narrative in
+these eight cases was different, so the trial cannot isolate note-only effects.
+Several narratives also added broad claims about proprietary customization,
+ownership or costs that need evidence review. Core-fact coverage does not prove
+that the entire answer is grounded, and not every Bad label can be attributed
+solely to SQL shape.
+
+The unchanged original twenty entries received 13 Good and 7 Bad in this run.
+The six diagnostic entries received 2 Good and 4 Bad, and are excluded from the
+original benchmark denominator. The aggregate 26-entry result is not a semantic
+accuracy measure. **No alternative note was adopted.** All six temporary copies
+were removed after inspection, and the twenty original questions, SQL answers,
+grading notes and runtime instructions were verified unchanged.
+
+The public evaluation API supports Chat-mode creation; this native Agent-mode
+trial was launched through the workspace UI.
 
 ## Saved-data checks
 

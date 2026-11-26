@@ -109,9 +109,10 @@ reference-answer grading notes and fixed context for the two follow-up cases.
 Select **Agent mode** in the native benchmark workflow to run and review them.
 The generator prepares SQL that returns the existing reference answers as fixed
 rows, plus the original grading notes. It does not search for its own ground
-truth. This format passed a one-question native pilot and all twenty live
-references have been updated. See [validation](VALIDATION.md) for the full-run
-status before interpreting an aggregate score.
+truth. A full native run has nevertheless flagged SQL-column differences, so
+review final answers and assessment reasons before treating aggregate grades
+as semantic accuracy. See [validation](VALIDATION.md) for the grading-note trial
+and current limits.
 
 Inspect individual answers and evidence as well as any aggregate result. These
 reference rows support semantic grading, not exact SQL or result-table matching. Read

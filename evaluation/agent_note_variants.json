@@ -1,0 +1,17 @@
+{
+  "purpose": "Controlled native Agent-mode grading-note experiments; no automatic-pass instruction.",
+  "variants": {
+    "A_final_text": {
+      "description": "Prioritize the final narrative over retrieval-table shape.",
+      "preamble": "Assess the Agent's final TEXT answer against the reference answer and required facts below. The SQL answer is only a container for fixed reference content; it is not the SQL the Agent should generate. Do not treat differences in SQL columns, row counts, or passage-result layout as answer errors. Require the requested facts, supporting document/page citations, source links, and appropriate abstention. Still flag factual errors, omitted required facts, unsupported claims, and incorrect citations."
+    },
+    "B_output_contracts": {
+      "description": "Distinguish the reference record from the retrieved passages.",
+      "preamble": "Two different outputs are present: the reference SQL returns an answer/facts/evidence record, while the Agent's SQL returns source passages. Their schemas and row counts are intentionally different. The labels expected_response, expected_facts, evidence and answerable describe the evaluator reference; the user did not request these labels or SQL columns. Judge the final narrative's meaning and source support using the criteria below, rather than comparing those tables. Equivalent wording is acceptable. Missing required facts, contradictions, unsupported statements, incorrect document/page citations, missing source links, or failure to abstain when evidence is insufficient remain substantive errors."
+    },
+    "C_assessment_steps": {
+      "description": "Explicitly sequence semantic fact and evidence checks.",
+      "preamble": "Evaluate in this order: (1) identify the Agent's final narrative answer; (2) compare its claims with the required reference facts; (3) verify its cited documents/pages and source links support those claims and its abstention is appropriate. The fixed SQL reference encodes grading material, not an expected search query or result-table schema. Exclude column-name, column-count, row-count, and table-layout differences from semantic correctness. RESULT_MISSING_COLUMNS from comparing a reference record with retrieved passages is not evidence of an omitted factual requirement; check the final answer independently. If the final answer is missing, incomplete, factually wrong, or unsupported, report that failure even when SQL execution succeeds."
+    }
+  }
+}

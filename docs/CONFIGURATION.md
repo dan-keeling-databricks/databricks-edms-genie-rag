@@ -89,7 +89,9 @@ this apply step after the index exists. Native benchmarks come from
 `evaluation/benchmark.jsonl`; setup preserves its questions and prepares static
 SQL rows containing the existing reference answers, facts, evidence and
 answerability, alongside the original grading notes. These support Agent-mode
-semantic assessment, not Chat-mode SQL matching. All twenty live references
-have been updated after a successful one-question native pilot. See
-[evaluation](EVALUATION.md) before interpreting benchmark grades, and
-[validation](VALIDATION.md) for measured results.
+semantic assessment, not Chat-mode SQL matching. The full native run exposed
+SQL-column comparison effects, so automatic grades need review. Experimental
+grading-note preambles live in `evaluation/agent_note_variants.json`; normal
+setup retains its baseline notes until a formulation is validated. See
+[evaluation](EVALUATION.md) and [validation](VALIDATION.md) for the trial and
+measured limits.
